@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kharagpur Town PS - GPS Precision</title>
+  <style>
+    :root { --primary: #002147; --success: #28a745; --danger: #d9534f; --info: #17a2b8; --dark: #343a40; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; margin: 0; padding-bottom: 50px; }
+    
+    header { background: var(--primary); color: white; padding: 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+    .date-status { background: #fff; padding: 10px; text-align: center; font-weight: bold; border-bottom: 2px solid #ddd; color: var(--primary); font-size: 15px; }
+    
+    .container { padding: 12px; max-width: 850px; margin: auto; }
+
+    /* Sections */
+    #admin-section, #history-section { 
+      background: white; padding: 20px; border-radius: 15px; display: none; margin-bottom: 25px; border-top: 6px solid var(--primary); box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Duty Cards */
+    .duty-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; border-left: 8px solid var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .post-header { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 12px; }
+    .post-title { font-size: 19px; font-weight: bold; color: var(--primary); }
+    .post-coords { font-size: 11px; color: #d9534f; font-weight: bold; margin-top: 4px; display: block; }
+    
+    .officer-row { background: #fff; padding: 12px; border-radius: 10px; margin-top: 10px; border: 1px solid #e1e4e8; }
+    .photo-container { display: flex; gap: 10px; margin-bottom: 10px; }
+    .selfie-box { text-align: center; flex: 1; }
+    .selfie-img { width: 100%; max-width: 100px; height: 100px; border-radius: 10px; object-fit: cover; border: 2px solid #ddd; background: #eee; }
+    .photo-label { font-size: 9px; font-weight: bold; display: block; margin-top: 4px; color: #555; }
+    
+    .log-details { font-size: 11px; color: #444; background: #f8f9fa; padding: 8px; border-radius: 5px; margin-top: 5px; border-left: 3px solid var(--success); }
+
+    /* Buttons */
+    .btn { padding: 10px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; justify-content: center; }
+    .btn-main { background: var(--primary); color: white; width: 100%; margin-bottom: 10px; }
+    .btn-checkin { background: var(--success); color: white; width: 100%; }
+    .btn-checkout { background: var(--danger); color: white; width: 100%; }
+    
+    input { width: 100%; padding: 12px; margin: 5px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+    .search-box { width: 100%; padding: 15px; border-radius: 30px; border: 1px solid #ccc; margin-bottom: 20px; outline: none; font-size: 16px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 15px; }
+    table th, table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    table th { background: var(--primary); color: white; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h2 style="margin:0">Kharagpur Town PS</h2>
+  <small>GPS Location & Selfie Verification</small>
+</header>
+
+<div class="date-status">📅 तारीख: <span id="current-date"></span> | <span id="current-time"></span></div>
+
+<div class="container">
+  <input type="file" id="cameraInput" accept="image/*" capture="user" style="display:none;">
+
+  <button class="btn btn-main" onclick="unlockAdmin()">⚙️ एडमिन कंट्रोल / हिस्ट्री</button>
+
+  <div id="admin-section">
+    <h3>एडमिन कंट्रोल पैनल</h3>
+    <button class="btn btn-main" style="background:var(--info)" onclick="showHistory()">📜 ऑल ड्यूटी हिस्ट्री</button>
+    <button class="btn btn-main" style="background:var(--success)" onclick="broadcastWA()">📲 व्हाट्सएप ब्रॉडकास्ट</button>
+    <button class="btn btn-main" style="background:var(--danger)" onclick="resetSystem()">🧹 आज का चार्ट रिसेट करें</button>
+
+    <div style="margin-top:20px; border-top:1px solid #eee; padding-top:10px;">
+      <b>👥 ऑफिसर्स मैनेजर:</b>
+      <div id="admin-off-list" style="max-height: 120px; overflow-y: auto; margin-bottom:10px;"></div>
+      <input type="text" id="new-off-name" placeholder="नाम">
+      <input type="text" id="new-off-phone" placeholder="व्हाट्सएप">
+      <button class="btn btn-main" style="background:var(--success)" onclick="addOfficer()">+ ऑफिसर जोड़ें</button>
+    </div>
+
+    <div style="margin-top:20px; border-top:1px solid #eee; padding-top:10px;">
+      <b>📍 पोस्ट लोकेशन मैनेजर:</b>
+      <button class="btn btn-main" style="background:var(--info); width: auto; font-size:12px; float:right;" onclick="addPost()">+ नया पोस्ट</button>
+      <div id="admin-post-list" style="clear:both; margin-top:10px;"></div>
+    </div>
+
+    <button class="btn btn-main" style="background:var(--primary); padding:18px;" onclick="saveConfig()">💾 डेटा सुरक्षित करें (Save All)</button>
+    <button class="btn btn-main" style="background:#6c757d" onclick="location.reload()">❌ क्लोज</button>
+  </div>
+
+  <div id="history-section">
+    <h3>📜 हिस्ट्री लॉग</h3>
+    <div style="overflow-x:auto;">
+      <table id="history-table">
+        <thead>
+          <tr><th>तारीख</th><th>ऑफिसर</th><th>पोस्ट</th><th>Start Photo</th><th>End Photo</th><th>विवरण</th></tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
+    <button class="btn btn-main" style="margin-top:15px;" onclick="document.getElementById('history-section').style.display='none'">पीछे जाएँ</button>
+  </div>
+
+  <input type="text" id="search" class="search-box" placeholder="ऑफिसर या पोस्ट सर्च करें..." onkeyup="filterDuty()">
+  <div id="duty-display"></div>
+</div>
+
+<script>
+  let officers = JSON.parse(localStorage.getItem('kp_off_list')) || [];
+  let posts = JSON.parse(localStorage.getItem('kp_post_list')) || [];
+  let assignments = JSON.parse(localStorage.getItem('kp_assignments')) || {};
+  let currentLogs = JSON.parse(localStorage.getItem('kp_current_logs')) || {}; 
+  let history = JSON.parse(localStorage.getItem('kp_history')) || [];
+  const PASS = "1234";
+
+  document.getElementById('current-date').innerText = new Date().toLocaleDateString('hi-IN', {day:'2-digit', month:'long', year:'numeric'});
+  setInterval(() => { document.getElementById('current-time').innerText = new Date().toLocaleTimeString('hi-IN'); }, 1000);
+
+  function unlockAdmin() { if(prompt("पासवर्ड:") === PASS) { document.getElementById('admin-section').style.display = 'block'; renderAdminUI(); } }
+
+  function renderAdminUI() {
+    document.getElementById('admin-off-list').innerHTML = officers.map(o => `<div style="display:flex; justify-content:space-between; padding:5px; border-bottom:1px solid #eee;"><span>${o.name}</span><button onclick="delOff(${o.id})" style="color:red; border:none; background:none; cursor:pointer;">✖</button></div>`).join('');
+    document.getElementById('admin-post-list').innerHTML = posts.map(p => `
+      <div style="background:#f9f9f9; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #ddd;">
+        <label style="font-size:12px; font-weight:bold;">पोस्ट का नाम:</label>
+        <input type="text" id="pName-${p.id}" value="${p.name}">
+        <div style="display:flex; gap:5px;">
+          <input type="text" id="pLat-${p.id}" value="${p.lat || ''}" placeholder="Latitude (उदा. 22.3456)">
+          <input type="text" id="pLng-${p.id}" value="${p.lng || ''}" placeholder="Longitude (उदा. 87.1234)">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px; background:white; padding:8px; border-radius:5px; margin-top:5px; border:1px solid #eee; max-height:100px; overflow-y:auto;">
+          ${officers.map(o => `<label style="font-size:11px;"><input type="checkbox" class="chk-${p.id}" value="${o.id}" ${(assignments[p.id] || []).includes(o.id.toString()) ? 'checked' : ''}> ${o.name}</label>`).join('')}
+        </div>
+        <button onclick="delPost('${p.id}')" style="color:red; font-size:11px; margin-top:5px; border:none; background:none; cursor:pointer;">✖ पोस्ट हटाएं</button>
+      </div>`).join('');
+  }
+
+  function addOfficer() { const n = document.getElementById('new-off-name').value; const p = document.getElementById('new-off-phone').value; if(n && p) { officers.push({id: Date.now(), name: n, phone: p}); renderAdminUI(); } }
+  function delOff(id) { officers = officers.filter(o => o.id !== id); renderAdminUI(); }
+  function addPost() { posts.push({id: "p"+Date.now(), name: "नई पोस्ट", lat: "", lng: ""}); renderAdminUI(); }
+  function delPost(id) { posts = posts.filter(p => p.id !== id); renderAdminUI(); }
+
+  function saveConfig() {
+    posts.forEach(p => {
+      p.name = document.getElementById(`pName-${p.id}`).value;
+      p.lat = document.getElementById(`pLat-${p.id}`).value;
+      p.lng = document.getElementById(`pLng-${p.id}`).value;
+      assignments[p.id] = Array.from(document.querySelectorAll(`.chk-${p.id}:checked`)).map(cb => cb.value);
+    });
+    localStorage.setItem('kp_off_list', JSON.stringify(officers));
+    localStorage.setItem('kp_post_list', JSON.stringify(posts));
+    localStorage.setItem('kp_assignments', JSON.stringify(assignments));
+    alert("डेटा सुरक्षित हो गया!"); location.reload();
+  }
+
+  function resetSystem() { if(confirm("आज का चार्ट रिसेट करें?")) { localStorage.setItem('kp_current_logs', JSON.stringify({})); location.reload(); } }
+
+  let activeAction = null;
+  function openCamera(offId, postId, type) { activeAction = { offId, postId, type }; document.getElementById('cameraInput').click(); }
+
+  document.getElementById('cameraInput').onchange = function(e) {
+    if(!e.target.files.length) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) { processAttendance(ev.target.result); };
+    reader.readAsDataURL(e.target.files[0]);
+  };
+
+  function processAttendance(photoData) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const { offId, postId, type } = activeAction;
+      const key = `${offId}_${postId}`;
+      const time = new Date().toLocaleTimeString('hi-IN', {hour:'2-digit', minute:'2-digit'});
+      const loc = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
+
+      const img = new Image(); img.src = photoData;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 150; canvas.height = 150;
+        canvas.getContext('2d').drawImage(img, 0,0,150,150);
+        const smallPhoto = canvas.toDataURL('image/jpeg', 0.7);
+
+        if(type === 'IN') {
+          currentLogs[key] = { inTime: time, inLoc: loc, inPhoto: smallPhoto, outTime: null, outLoc: null, outPhoto: null };
+        } else {
+          currentLogs[key].outTime = time; currentLogs[key].outLoc = loc; currentLogs[key].outPhoto = smallPhoto;
+          const off = officers.find(o => o.id == offId);
+          const post = posts.find(p => p.id == postId);
+          history.push({ date: new Date().toLocaleDateString(), off: off.name, post: post.name, inP: currentLogs[key].inPhoto, outP: smallPhoto, desc: `In: ${currentLogs[key].inTime} | Out: ${time}` });
+          localStorage.setItem('kp_history', JSON.stringify(history));
+        }
+        localStorage.setItem('kp_current_logs', JSON.stringify(currentLogs));
+        renderDisplay();
+      };
+    }, () => alert("GPS एरर!"), {enableHighAccuracy: true});
+  }
+
+  function renderDisplay() {
+    const cont = document.getElementById('duty-display');
+    let html = "";
+    posts.forEach(p => {
+      const assigned = assignments[p.id] || [];
+      if(assigned.length > 0) {
+        html += `<div class="duty-card">
+          <div class="post-header">
+            <span class="post-title">📍 ${p.name}</span>
+            <span class="post-coords">Post GPS: ${p.lat || '0.00'}, ${p.lng || '0.00'}</span>
+          </div>`;
+        assigned.forEach(oid => {
+          const off = officers.find(o => o.id == oid);
+          if(!off) return;
+          const log = currentLogs[`${off.id}_${p.id}`] || {};
+          html += `
+            <div class="officer-row">
+              <div class="photo-container">
+                <div class="selfie-box">
+                  <img src="${log.inPhoto || ''}" class="selfie-img">
+                  <span class="photo-label">START SELFIE</span>
+                </div>
+                <div class="selfie-box">
+                  <img src="${log.outPhoto || ''}" class="selfie-img">
+                  <span class="photo-label">END SELFIE</span>
+                </div>
+              </div>
+              <div class="log-details">
+                <b>${off.name}</b><br>
+                ${log.inTime ? `✅ In Time: ${log.inTime} (Loc: ${log.inLoc})` : '⚪ ड्यूटी शुरू नहीं हुई'} <br>
+                ${log.outTime ? `🏁 Out Time: ${log.outTime} (Loc: ${log.outLoc})` : ''}
+              </div>
+              <div style="margin-top:10px; display:flex; gap:8px;">
+                <a href="tel:${off.phone}" class="btn" style="background:#007bff; color:white; flex:1;">📞 Call</a>
+                ${!log.inTime ? 
+                  `<button class="btn btn-checkin" style="flex:2;" onclick="openCamera(${off.id}, '${p.id}', 'IN')">📸 Start Duty</button>` : 
+                  (!log.outTime ? `<button class="btn btn-checkout" style="flex:2;" onclick="openCamera(${off.id}, '${p.id}', 'OUT')">📸 End Duty</button>` : `<button class="btn" style="background:#eee; color:#666; flex:2;" disabled>✔ Finished</button>`)
+                }
+              </div>
+            </div>`;
+        });
+        html += `</div>`;
+      }
+    });
+    cont.innerHTML = html || "<p style='text-align:center;'>एडमिन पैनल से ड्यूटी असाइन करें।</p>";
+  }
+
+  function broadcastWA() {
+    posts.forEach(p => { (assignments[p.id] || []).forEach(oid => {
+      const o = officers.find(off => off.id == oid);
+      if(o) window.open(`https://wa.me/91${o.phone}?text=${encodeURIComponent('जय हिन्द, आपकी ड्यूटी "'+p.name+'" पर है।')}`, '_blank');
+    });});
+  }
+
+  function showHistory() {
+    document.getElementById('history-section').style.display = 'block';
+    document.getElementById('history-body').innerHTML = history.slice().reverse().map(h => `
+      <tr><td>${h.date}</td><td>${h.off}</td><td>${h.post}</td><td><img src="${h.inP}" style="width:40px;"></td><td><img src="${h.outP}" style="width:40px;"></td><td>${h.desc}</td></tr>`).join('');
+  }
+
+  function filterDuty() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const cards = document.getElementsByClassName('duty-card');
+    for(let c of cards) c.style.display = c.innerText.toLowerCase().includes(q) ? "block" : "none";
+  }
+  renderDisplay();
+</script>
+</body>
+</html>
